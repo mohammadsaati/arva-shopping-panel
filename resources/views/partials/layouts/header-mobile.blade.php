@@ -6,7 +6,7 @@
     $title = config('theme.title', config('app.name', 'فروشگاه کلوهی'));
 @endphp
 
-<header class="flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4 lg:hidden" id="header">
+<header class="panel-mobile-header flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 lg:hidden" id="header">
     <div>
         <a class="text-sm font-bold text-slate-900" href="{{ $dashboardUrl }}">{{ $title }}</a>
         <p class="mt-0.5 text-xs text-slate-500">{{ $isVendor ? 'پنل فروشنده' : ($isOwner ? 'پنل مدیریت سالن' : 'پنل مدیریت') }}</p>
@@ -15,3 +15,4 @@
         <i class="ki-filled ki-menu text-lg" aria-hidden="true"></i>
     </button>
 </header>
+<div class="panel-sidebar-backdrop lg:hidden" data-admin-sidebar-backdrop hidden></div>

@@ -38,5 +38,7 @@ interface VendorPanelServiceInterface
 
     public function orders(User $user, VendorOrderFilterData $filters): Paginator;
 
+    public function pendingOrderCount(User $user): int;
+
     public function order(User $user, int $vendorOrderId): VendorOrder;
 }

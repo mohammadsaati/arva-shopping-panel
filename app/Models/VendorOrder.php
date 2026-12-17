@@ -103,6 +103,11 @@ class VendorOrder extends Model
         return self::query()->where('vendor_id', $vendorId)->count();
     }
 
+    public static function countByStatusForVendor(int $vendorId, OrderStatusEnum $status): int
+    {
+        return self::query()->where('vendor_id', $vendorId)->where('status', $status->value)->count();
+    }
+
     public static function createForOrder(Order $order, Vendor $vendor): self
     {
         $vendorOrder = new self();

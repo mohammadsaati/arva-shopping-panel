@@ -5,9 +5,11 @@ namespace Tests\Feature;
 use App\DTO\Cart\ShoppingCartItemAddData;
 use App\DTO\CustomerAddress\CustomerAddressCreateData;
 use App\DTO\Order\PlaceOrderData;
+use App\DTO\Order\OrderStatusUpdateData;
 use App\DTO\user\UserCreateData;
 use App\DTO\Vendor\VendorCreateData;
 use App\Enums\GlobalStatusEnum;
+use App\Enums\OrderStatusEnum;
 use App\Enums\UserTypeEnum;
 use App\Models\Category;
 use App\Models\City;
@@ -21,6 +23,7 @@ use App\Models\VendorProduct;
 use App\Services\Contracts\OrderServiceInterface;
 use App\Services\Contracts\ShoppingCartServiceInterface;
 use App\Services\Contracts\UserServiceInterface;
+use App\Services\Contracts\VendorPanelServiceInterface;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -95,7 +98,26 @@ class VendorPanelTest extends TestCase
         $vendorOrder = VendorOrder::query()->where('vendor_id', $first->vendor->id)->firstOrFail();
 
         $this->get(route('vendor.orders.show', $vendorOrder->id))->assertNotFound();
-        $this->actingAs($first)->get(route('vendor.orders.show', $vendorOrder->id))->assertOk();
+        $panel = app(VendorPanelServiceInterface::class);
+        $this->assertSame(0, $panel->pendingOrderCount($second));
+        $this->assertSame(1, $panel->pendingOrderCount($first));
+
+        $orderPage = $this->actingAs($first)->get(route('vendor.orders.show', $vendorOrder->id))->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/data-menu-badge="vendor\.orders\.index"[^>]*>\s*1\s*<\/span>/u',
+            $orderPage->getContent(),
+        );
         $this->get(route('vendor.orders.index'))->assertOk()->assertSee('#' . $vendorOrder->order_id);
+
+        app(OrderServiceInterface::class)->updateStatus(
+            $vendorOrder->order_id,
+            new OrderStatusUpdateData(status: OrderStatusEnum::CANCELLED),
+        );
+        $this->assertSame(0, $panel->pendingOrderCount($first));
+        $ordersPage = $this->get(route('vendor.orders.index'))->assertOk();
+        $this->assertMatchesRegularExpression(
+            '/data-menu-badge="vendor\.orders\.index"[^>]*class="[^"]*\bhidden\b[^"]*"[^>]*>\s*<\/span>/u',
+            $ordersPage->getContent(),
+        );
     }
 }

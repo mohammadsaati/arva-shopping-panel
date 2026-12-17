@@ -4,6 +4,7 @@ namespace App\Livewire\Admin;
 
 use App\DTO\FooterEntryFilterData;
 use App\Enums\GlobalStatusEnum;
+use App\Livewire\Concerns\EnsuresAdminIsAuthenticated;
 use App\Services\Contracts\FooterContentServiceInterface;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
