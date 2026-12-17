@@ -35,6 +35,13 @@
 .panel-content, .panel-shell main, .panel-shell #scrollable_content {
     min-width: 0;
 }
+.panel-shell > .flex,
+.panel-shell > .flex > .flex { min-width: 0; width: 100%; }
+.panel-page-grid { grid-template-columns: minmax(0, 1fr); }
+.panel-page-grid > * { min-width: 0; }
+.panel-shell .ui-datatable { max-width: 100%; }
+.panel-shell .ui-datatable .card-table { width: 100%; max-width: 100%; }
+.panel-shell .ui-datatable .overflow-x-auto { width: 100%; max-width: 100%; overflow-x: auto; }
 
 .panel-toolbar { padding-block: .5rem 1.75rem; }
 .panel-toolbar h1 { font-size: 1.375rem; font-weight: 700; line-height: 1.8; }
@@ -882,8 +889,6 @@
 .panel-sidebar-backdrop[hidden] { display: none; }
 
 @media (max-width: 1023px) {
-    .panel-shell > .flex,
-    .panel-shell > .flex > .flex,
     .panel-shell .panel-content { min-width: 0; width: 100%; }
     .panel-mobile-header {
         position: fixed;

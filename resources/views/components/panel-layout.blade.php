@@ -25,7 +25,7 @@
         <!-- End of Toolbar -->
         <!-- Container -->
         <div class="container-fixed">
-            <div class="grid gap-5 lg:gap-7.5">
+            <div class="panel-page-grid grid gap-5 lg:gap-7.5">
                 {{ $slot }}
             </div>
         </div>
