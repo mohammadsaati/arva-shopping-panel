@@ -4,7 +4,7 @@
 @endphp
 
     <!-- Sidebar -->
-<aside class="panel-sidebar flex-col fixed top-0 bottom-0 z-20 hidden lg:flex items-stretch shrink-0 w-[--tw-sidebar-width] dark" data-drawer="true" data-drawer-class="drawer drawer-start flex top-0 bottom-0" data-drawer-enable="true|lg:false" id="sidebar" aria-label="منوی اصلی">
+<aside class="panel-sidebar flex flex-col fixed top-0 bottom-0 z-20 items-stretch shrink-0 w-[--tw-sidebar-width] dark" id="sidebar" aria-label="منوی اصلی">
     @include('partials.menu.header')
 
     <!-- Sidebar menu -->

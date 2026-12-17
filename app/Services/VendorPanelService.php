@@ -10,6 +10,7 @@ use App\DTO\VendorPanel\VendorOrderFilterData;
 use App\DTO\VendorPanel\VendorProductCreateData;
 use App\DTO\VendorPanel\VendorProductFilterData;
 use App\Enums\GlobalStatusEnum;
+use App\Enums\OrderStatusEnum;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Color;
@@ -125,6 +126,14 @@ class VendorPanelService implements VendorPanelServiceInterface
     public function orders(User $user, VendorOrderFilterData $filters): Paginator
     {
         return VendorOrder::filterForVendor($this->vendors->profileForUser($user)->id, $filters);
+    }
+
+    public function pendingOrderCount(User $user): int
+    {
+        return VendorOrder::countByStatusForVendor(
+            $this->vendors->profileForUser($user)->id,
+            OrderStatusEnum::PENDING,
+        );
     }
 
     public function order(User $user, int $vendorOrderId): VendorOrder

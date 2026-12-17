@@ -108,7 +108,7 @@ class AppServiceProvider extends ServiceProvider
             app(ProductReviewServiceInterface::class),
             app(VendorProductApprovalServiceInterface::class),
         ));
-        MenuRegistry::register('vendor', new VendorMenu());
+        MenuRegistry::register('vendor', new VendorMenu(app(VendorPanelServiceInterface::class)));
 
         View::composer('components.user.header', function ($view): void {
             $shoppingKey = request()->session()->get('shopping_key');

@@ -7,5 +7,6 @@ import './livewire';
 import './product-city-rates';
 import './select2';
 import './product-reviews';
+import './admin-sidebar';
 import '../css/product-reviews.css';
 import './item-specifications';
