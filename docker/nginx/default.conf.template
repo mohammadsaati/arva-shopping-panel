@@ -2,7 +2,7 @@ server {
     listen 80;
     client_max_body_size 64m;
     index index.php index.html;
-    server_name localhost;
+    server_name ${SITE_DOMAIN};
     root /var/www/public;
 
     location / {
