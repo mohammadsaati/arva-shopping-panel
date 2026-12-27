@@ -41,13 +41,12 @@
             <x-form.select name="color_id" label="رنگ" :options="$colors" placeholder="بدون رنگ" />
             <x-form.select name="size_id" label="سایز" :options="$sizes" placeholder="بدون سایز" />
                 </x-admin.form-section>
-                <x-admin.form-section title="قیمت و موجودی" description="قیمت فروش، تعداد موجود و هزینه ارسال پیش‌فرض" icon="ki-filled ki-price-tag" :two-columns="true">
+                <x-admin.form-section title="قیمت و موجودی" description="قیمت فروش و تعداد موجود" icon="ki-filled ki-price-tag" :two-columns="true">
             <x-form.input name="price" label="قیمت (تومان)" type="number" min="0" dir="ltr" required />
             <x-form.input name="stock" label="موجودی" type="number" min="0" dir="ltr" value="0" required />
-            <x-form.input name="shipping_price" label="هزینه ارسال پیش‌فرض (تومان)" type="number" min="0" dir="ltr" value="0" required />
                 </x-admin.form-section>
-                <x-admin.form-section title="هزینه ارسال شهرها" description="برای شهرهایی که نرخ متفاوت دارند مقدار جداگانه ثبت کنید." icon="ki-filled ki-delivery-3">
-                    <x-admin.product-city-rates :city-options="$cities" />
+                <x-admin.form-section title="ارسال" icon="ki-filled ki-delivery-3">
+                    <x-admin.product-shipping-fields :city-options="$cities" />
                 </x-admin.form-section>
             </div>
             <aside class="admin-form-sidebar" aria-label="تنظیمات محصول">

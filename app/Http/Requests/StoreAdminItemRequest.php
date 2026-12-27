@@ -18,6 +18,8 @@ class StoreAdminItemRequest extends FormRequest
 
     public function rules(): array
     {
+        $shippingDisabled = $this->has('shipping_enabled') && ! $this->boolean('shipping_enabled');
+
         return [
             'name' => ['required', 'string', 'max:255'],
             'slug' => ['required', 'string', 'alpha_dash', 'max:255', 'unique:items,slug'],
@@ -30,13 +32,14 @@ class StoreAdminItemRequest extends FormRequest
             'is_amazing' => ['nullable', 'boolean'],
             'amazing_end_time' => ['nullable', 'jdatetime:Y/m/d H:i:s'],
             'product' => ['nullable', 'array:price,color_id,size_id,stock,shipping_price,status'],
-            'product.price' => ['nullable', 'required_with:product.price,product.stock,product.shipping_price', Rule::requiredIf(fn (): bool => $this->filled('city_rates')), 'integer', 'min:0'],
+            'product.price' => ['nullable', 'required_with:product.stock', Rule::requiredIf(! $shippingDisabled && ($this->filled('product.shipping_price') || $this->filled('city_rates'))), 'integer', 'min:0'],
             'product.color_id' => ['nullable', 'integer', 'exists:colors,id'],
             'product.size_id' => ['nullable', 'integer', 'exists:sizes,id'],
-            'product.stock' => ['nullable', 'required_with:product.price,product.stock,product.shipping_price', 'integer', 'min:0'],
-            'product.shipping_price' => ['nullable', 'required_with:product.price,product.stock,product.shipping_price', 'integer', 'min:0'],
+            'product.stock' => ['nullable', 'required_with:product.price', 'integer', 'min:0'],
+            'shipping_enabled' => ['sometimes', 'boolean'],
+            'product.shipping_price' => [Rule::excludeIf($shippingDisabled), 'nullable', 'integer', 'min:0'],
             'product.status' => ['nullable', 'string', Rule::enum(GlobalStatusEnum::class)],
-            'city_rates' => ['nullable', 'array', 'max:100'],
+            'city_rates' => [Rule::excludeIf($shippingDisabled), 'nullable', 'array', 'max:100'],
             'city_rates.*.city_id' => ['required', 'integer', 'distinct', 'exists:cities,id'],
             'city_rates.*.shipping_price' => ['required', 'integer', 'min:0'],
             'specifications_present' => ['nullable', 'boolean'],

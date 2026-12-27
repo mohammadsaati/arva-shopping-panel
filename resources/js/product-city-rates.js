@@ -1,3 +1,18 @@
+function initProductShipping() {
+    document.querySelectorAll('[data-product-shipping]').forEach((section) => {
+        const toggle = section.querySelector('[data-product-shipping-toggle]');
+        const fields = section.querySelector('[data-product-shipping-fields]');
+
+        const syncFields = () => {
+            fields.hidden = !toggle.checked;
+            fields.disabled = !toggle.checked;
+        };
+
+        toggle.addEventListener('change', syncFields);
+        syncFields();
+    });
+}
+
 function initProductCityRates() {
     document.querySelectorAll('[data-product-city-rates]').forEach((section) => {
         const list = section.querySelector('[data-city-rate-list]');
@@ -20,4 +35,7 @@ function initProductCityRates() {
     });
 }
 
-document.addEventListener('DOMContentLoaded', initProductCityRates);
+document.addEventListener('DOMContentLoaded', () => {
+    initProductShipping();
+    initProductCityRates();
+});

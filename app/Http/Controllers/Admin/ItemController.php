@@ -77,7 +77,7 @@ class ItemController extends Controller
                     colorId: $request->filled('product.color_id') ? $request->integer('product.color_id') : null,
                     sizeId: $request->filled('product.size_id') ? $request->integer('product.size_id') : null,
                     stock: $request->integer('product.stock'),
-                    shippingPrice: $request->integer('product.shipping_price'),
+                    shippingPrice: $request->safe()->integer('product.shipping_price'),
                     status: $request->filled('product.status')
                         ? $request->enum('product.status', GlobalStatusEnum::class)
                         : GlobalStatusEnum::ACTIVE,
@@ -86,7 +86,7 @@ class ItemController extends Controller
                             cityId: (int) $rate['city_id'],
                             shippingPrice: (int) $rate['shipping_price'],
                         ),
-                        $request->input('city_rates') ?: [],
+                        $request->validated('city_rates') ?? [],
                     ),
                 )
                 : null,

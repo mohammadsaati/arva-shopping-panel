@@ -49,7 +49,7 @@ class ProductController extends Controller
             colorId: $request->filled('color_id') ? $request->integer('color_id') : null,
             sizeId: $request->filled('size_id') ? $request->integer('size_id') : null,
             stock: $request->integer('stock'),
-            shippingPrice: $request->integer('shipping_price'),
+            shippingPrice: $request->safe()->integer('shipping_price'),
             status: $request->enum('status', GlobalStatusEnum::class),
             images: $request->file('images', []) ?: [],
             cityRates: array_map(
@@ -57,7 +57,7 @@ class ProductController extends Controller
                     cityId: (int) $rate['city_id'],
                     shippingPrice: (int) $rate['shipping_price'],
                 ),
-                $request->input('city_rates') ?: [],
+                $request->validated('city_rates') ?? [],
             ),
         ));
 

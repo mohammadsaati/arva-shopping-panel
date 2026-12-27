@@ -108,7 +108,6 @@
                 <x-form.select name="product[color_id]" label="رنگ" :options="$colors" placeholder="بدون رنگ" />
                 <x-form.select name="product[size_id]" label="سایز" :options="$sizes" placeholder="بدون سایز" />
                 <x-form.input name="product[stock]" label="موجودی" type="number" min="0" dir="ltr" />
-                <x-form.input name="product[shipping_price]" label="هزینه ارسال پیش‌فرض (تومان)" type="number" min="0" dir="ltr" />
                 <x-form.select
                     name="product[status]"
                     label="وضعیت محصول"
@@ -117,7 +116,7 @@
                 />
             </div>
             <div class="mt-5">
-                <x-admin.product-city-rates :city-options="$cities" />
+                <x-admin.product-shipping-fields :city-options="$cities" price-name="product[shipping_price]" />
             </div>
         </section>
     </x-card.form>
