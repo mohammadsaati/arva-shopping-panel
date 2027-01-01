@@ -19,6 +19,7 @@ class StoreAdminItemRequest extends FormRequest
     public function rules(): array
     {
         $shippingDisabled = $this->has('shipping_enabled') && ! $this->boolean('shipping_enabled');
+        $hasVariantGroup = $this->filled('product.variant_group_id');
 
         return [
             'name' => ['required', 'string', 'max:255'],
@@ -31,11 +32,12 @@ class StoreAdminItemRequest extends FormRequest
             'status' => ['required', 'string', Rule::enum(GlobalStatusEnum::class)],
             'is_amazing' => ['nullable', 'boolean'],
             'amazing_end_time' => ['nullable', 'jdatetime:Y/m/d H:i:s'],
-            'product' => ['nullable', 'array:price,color_id,size_id,stock,shipping_price,status'],
-            'product.price' => ['nullable', 'required_with:product.stock', Rule::requiredIf(! $shippingDisabled && ($this->filled('product.shipping_price') || $this->filled('city_rates'))), 'integer', 'min:0'],
-            'product.color_id' => ['nullable', 'integer', 'exists:colors,id'],
-            'product.size_id' => ['nullable', 'integer', 'exists:sizes,id'],
-            'product.stock' => ['nullable', 'required_with:product.price', 'integer', 'min:0'],
+            'product' => ['nullable', 'array:price,color_id,size_id,stock,shipping_price,status,variant_group_id'],
+            'product.variant_group_id' => ['nullable', 'integer', 'exists:product_variant_groups,id'],
+            'product.price' => ['nullable', 'required_with:product.stock,product.variant_group_id', Rule::requiredIf(! $shippingDisabled && ($this->filled('product.shipping_price') || $this->filled('city_rates'))), 'integer', 'min:0'],
+            'product.color_id' => ['nullable', Rule::prohibitedIf($hasVariantGroup), 'integer', 'exists:colors,id'],
+            'product.size_id' => ['nullable', Rule::prohibitedIf($hasVariantGroup), 'integer', 'exists:sizes,id'],
+            'product.stock' => ['nullable', 'required_with:product.price,product.variant_group_id', 'integer', 'min:0'],
             'shipping_enabled' => ['sometimes', 'boolean'],
             'product.shipping_price' => [Rule::excludeIf($shippingDisabled), 'nullable', 'integer', 'min:0'],
             'product.status' => ['nullable', 'string', Rule::enum(GlobalStatusEnum::class)],

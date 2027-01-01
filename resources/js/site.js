@@ -818,11 +818,16 @@ function initProductGallery() {
     document.querySelectorAll('[data-product-gallery]').forEach((gallery) => {
         const mainImage = gallery.querySelector('[data-gallery-main]');
         const thumbnails = gallery.querySelectorAll('[data-gallery-thumb]');
+        const position = gallery.querySelector('[data-gallery-position]');
+        const formatPosition = new Intl.NumberFormat('fa-IR');
 
         thumbnails.forEach((thumbnail) => {
             thumbnail.addEventListener('click', () => {
                 mainImage.src = thumbnail.dataset.imageSrc;
                 mainImage.alt = thumbnail.dataset.imageAlt;
+                if (position) {
+                    position.textContent = formatPosition.format(Number(thumbnail.dataset.imagePosition));
+                }
 
                 thumbnails.forEach((button) => {
                     button.setAttribute('aria-pressed', button === thumbnail ? 'true' : 'false');

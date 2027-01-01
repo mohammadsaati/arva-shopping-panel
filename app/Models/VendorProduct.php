@@ -198,8 +198,7 @@ class VendorProduct extends Model
     public function increaseStock(int $quantity): void
     {
         if ($quantity > 0) {
-            $this->stock += $quantity;
-            $this->save();
+            $this->increment('stock', $quantity);
         }
     }
 

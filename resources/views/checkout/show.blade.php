@@ -137,6 +137,12 @@
                             </a>
                             <div>
                                 <a href="{{ route('shop.products.show', ['productId' => $product->id]) }}">{{ $product->item->name }}</a>
+                                @if ($color = $cartItem->selectedColor())
+                                    <small>رنگ {{ $color->name }}</small>
+                                @endif
+                                @if ($size = $cartItem->selectedSize())
+                                    <small>سایز {{ $size->value }}</small>
+                                @endif
                                 <small>{{ $cartItem->count }} عدد · {{ number_format($cartItem->unitPrice()) }} تومان @if ($cartItem->vendorProduct) · {{ $cartItem->vendorProduct->vendor->company_name }} @endif</small>
                             </div>
                             <strong>{{ number_format($lineTotal) }}</strong>

@@ -4,18 +4,19 @@ namespace App\Services;
 
 use App\DTO\Storefront\CatalogFilterData;
 use App\DTO\Storefront\ItemSuggestData;
+use App\DTO\Storefront\ProductVariantSelectionData;
 use App\DTO\Storefront\SectionItemsFilterData;
 use App\Models\Category;
 use App\Models\Banner;
 use App\Models\Brand;
 use App\Models\Item;
 use App\Models\Product;
-use App\Models\VendorProduct;
 use App\Models\Section;
 use App\Models\Slider;
 use App\Services\Contracts\StorefrontServiceInterface;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Validation\ValidationException;
 
 class StorefrontService implements StorefrontServiceInterface
 {
@@ -69,15 +70,46 @@ class StorefrontService implements StorefrontServiceInterface
         return Brand::activeOptions();
     }
 
-    public function productDetails(int $productId): Product
+    public function productDetails(int $productId, ?ProductVariantSelectionData $selection = null): Product
     {
-        return Product::storefrontDetails($productId);
+        $product = Product::storefrontDetails($productId);
+
+        if ($selection === null || ! $product->hasFixedGroupVariants()) {
+            return $product;
+        }
+
+        $variantId = $product->fixedVariantId($selection->colorId, $selection->sizeId);
+        if ($variantId === null) {
+            throw ValidationException::withMessages([
+                'variant' => 'محصولی با رنگ و سایز انتخاب‌شده در این گروه موجود نیست.',
+            ]);
+        }
+
+        return $variantId === $productId ? $product : Product::storefrontDetails($variantId);
     }
 
-    /** @return Collection<int, VendorProduct> */
-    public function productOffers(int $productId): Collection
+    public function productPurchaseOptions(Product $product): array
     {
-        return VendorProduct::availableForProduct($productId);
+        $variants = $product->storefrontPurchaseProducts()->map(function (Product $variant): array {
+            $offer = $variant->bestVendorOffer();
+
+            return [
+                'price' => $offer?->effectivePrice($variant) ?? $variant->price,
+                'stock' => min($variant->stock, $offer?->stock ?? $variant->stock),
+                'shippingPrice' => $offer?->shipping_price ?? $variant->shipping_price,
+            ];
+        });
+
+        $available = $variants->where('stock', '>', 0);
+        $priced = $available->isNotEmpty() ? $available : $variants;
+        $shippingPrices = $priced->pluck('shippingPrice')->unique();
+
+        return [
+            'minPrice' => $priced->min('price') ?? $product->price,
+            'maxPrice' => $priced->max('price') ?? $product->price,
+            'stock' => $available->max('stock') ?? 0,
+            'shippingPrice' => $shippingPrices->count() === 1 ? $shippingPrices->first() : 0,
+        ];
     }
 
     /** @return Collection<int, Product> */

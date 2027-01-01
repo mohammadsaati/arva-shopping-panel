@@ -4,6 +4,10 @@
             <div class="store-cart-message" role="status">{{ session('success') }}</div>
         @endif
 
+        @error('cart')
+            <div class="store-cart-message store-cart-message--error" role="alert">{{ $message }}</div>
+        @enderror
+
         @if (session('discount_error'))
             <div class="store-cart-message store-cart-message--error" role="alert">{{ session('discount_error') }}</div>
         @endif
@@ -49,7 +53,9 @@
                             @php
                                 $product = $cartItem->product;
                                 $lineTotal = $cartItem->unitPrice() * $cartItem->count;
-                                $swatch = $product->color?->value;
+                                $color = $cartItem->selectedColor();
+                                $size = $cartItem->selectedSize();
+                                $swatch = $color?->value;
                                 $swatchIsColor = is_string($swatch) && preg_match('/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/', $swatch) === 1;
                             @endphp
                             <li class="store-cart-item">
@@ -60,7 +66,7 @@
                                     <div class="store-cart-qty">
                                         <button type="button" data-cart-qty="1" aria-label="افزایش تعداد {{ $product->item->name }}">+</button>
                                         <x-form.input
-                                            :name="'items[' . $product->id . ']'"
+                                            :name="'lines[' . $cartItem->id . ']'"
                                             type="number"
                                             :value="$cartItem->count"
                                             min="1"
@@ -75,14 +81,14 @@
                                 <div class="store-cart-item__copy">
                                     <a class="store-cart-item__name" href="{{ route('shop.products.show', ['productId' => $product->id]) }}">{{ $product->item->name }}</a>
                                     <ul class="store-cart-item__meta">
-                                        @if ($product->color)
+                                        @if ($color)
                                             <li>
                                                 <span @class(['store-cart-item__swatch', 'is-plain' => ! $swatchIsColor]) @if ($swatchIsColor) style="background: {{ $swatch }}" @endif></span>
-                                                {{ $product->color->name }}
+                                                {{ $color->name }}
                                             </li>
                                         @endif
-                                        @if ($product->size)
-                                            <li>سایز {{ $product->size->value }}</li>
+                                        @if ($size)
+                                            <li>سایز {{ $size->value }}</li>
                                         @endif
                                         @if ($cartItem->vendorProduct)
                                             <li>فروشنده: {{ $cartItem->vendorProduct->vendor->company_name }}</li>
@@ -108,8 +114,8 @@
                                     variant="light"
                                     size="sm"
                                     :formaction="route('cart.items.remove')"
-                                    name="product_id"
-                                    :value="$product->id"
+                                    name="cart_item_id"
+                                    :value="$cartItem->id"
                                     aria-label="حذف {{ $product->item->name }} از سبد"
                                 >حذف</x-button>
                             </li>

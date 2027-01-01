@@ -100,14 +100,25 @@
         <section class="admin-form-section">
             <div class="mb-4">
                 <h4 class="text-sm font-semibold text-gray-900">محصول اولیه (اختیاری)</h4>
-                <p class="mt-1 text-xs text-gray-500">قیمت را وارد کنید تا محصول همزمان با آیتم ساخته شود؛ بعداً هم می‌توانید تنوع‌های بیشتری اضافه کنید.</p>
+                <p class="mt-1 text-xs text-gray-500">با انتخاب گروه، مشتری رنگ و سایز را هنگام خرید انتخاب می‌کند. قیمت و موجودی برای همهٔ انتخاب‌ها مشترک است.</p>
             </div>
 
-            <div class="grid gap-5 sm:grid-cols-2">
+            <div class="grid gap-5 sm:grid-cols-2" data-item-product-variants>
+                <x-form.select
+                    name="product[variant_group_id]"
+                    label="گروه رنگ و سایز"
+                    :options="$variantGroups"
+                    placeholder="انتخاب دستی رنگ و سایز"
+                    class="sm:col-span-2"
+                    data-variant-group
+                />
+                <fieldset class="grid gap-5 sm:col-span-2 sm:grid-cols-2" data-manual-variant>
+                    <legend class="sr-only">انتخاب دستی رنگ و سایز</legend>
+                    <x-form.select name="product[color_id]" label="رنگ" :options="$colors" placeholder="بدون رنگ" />
+                    <x-form.select name="product[size_id]" label="سایز" :options="$sizes" placeholder="بدون سایز" />
+                </fieldset>
                 <x-form.input name="product[price]" label="قیمت (تومان)" type="number" min="0" dir="ltr" />
-                <x-form.select name="product[color_id]" label="رنگ" :options="$colors" placeholder="بدون رنگ" />
-                <x-form.select name="product[size_id]" label="سایز" :options="$sizes" placeholder="بدون سایز" />
-                <x-form.input name="product[stock]" label="موجودی" type="number" min="0" dir="ltr" />
+                <x-form.input name="product[stock]" label="موجودی اولیهٔ محصول" type="number" min="0" dir="ltr" />
                 <x-form.select
                     name="product[status]"
                     label="وضعیت محصول"

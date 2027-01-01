@@ -25,6 +25,7 @@ use Illuminate\Validation\ValidationException;
 /**
  * @property int $id
  * @property int $item_id
+ * @property int|null $variant_group_id
  * @property int $price
  * @property int|null $color_id
  * @property int|null $size_id
@@ -47,6 +48,11 @@ class Product extends Model
     public function item(): BelongsTo
     {
         return $this->belongsTo(Item::class);
+    }
+
+    public function variantGroup(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariantGroup::class, 'variant_group_id');
     }
 
     public function color(): BelongsTo
@@ -277,21 +283,15 @@ class Product extends Model
     public static function details(int $productId): self
     {
         return self::query()
-            ->with(['item', 'color', 'size', 'images', 'cityRates.city'])
+            ->with(['item', 'color', 'size', 'variantGroup', 'images', 'cityRates.city'])
             ->findOrFail($productId);
     }
 
     public static function findPurchasableForCart(int $productId, bool $lock = false): ?self
     {
-        $query = self::query()
+        $query = self::storefrontQuery()
             ->whereKey($productId)
-            ->where('status', GlobalStatusEnum::ACTIVE->value)
             ->where('stock', '>', 0)
-            ->visibleToCustomers()
-            ->whereHas('item', fn (Builder $item) => $item
-                ->where('status', GlobalStatusEnum::ACTIVE->value)
-                ->whereHas('category', fn (Builder $category) => $category
-                    ->where('status', GlobalStatusEnum::ACTIVE->value)))
             ->with(['item', 'color', 'size']);
 
         if ($lock) {
@@ -299,6 +299,77 @@ class Product extends Model
         }
 
         return $query->first();
+    }
+
+    public function hasVariantGroup(): bool
+    {
+        return $this->variant_group_id !== null;
+    }
+
+    public function requiresVariantSelection(): bool
+    {
+        return $this->hasVariantGroup() && $this->color_id === null && $this->size_id === null;
+    }
+
+    public function hasFixedGroupVariants(): bool
+    {
+        return $this->hasVariantGroup() && ! $this->requiresVariantSelection();
+    }
+
+    public static function cartSelectionReference(int $productId): ?self
+    {
+        return self::storefrontQuery()->whereKey($productId)
+            ->first(['id', 'item_id', 'variant_group_id', 'color_id', 'size_id']);
+    }
+
+    public function fixedVariantId(int $colorId, int $sizeId, bool $inStock = false): ?int
+    {
+        $group = $inStock ? ProductVariantGroup::withLockedOptions($this->variant_group_id) : $this->variantGroup;
+
+        if ($group === null || ! $group->colors->contains($colorId) || ! $group->sizes->contains($sizeId)) {
+            return null;
+        }
+
+        $query = self::storefrontQuery()
+            ->where('item_id', $this->item_id)
+            ->where('variant_group_id', $this->variant_group_id)
+            ->where('color_id', $colorId)
+            ->where('size_id', $sizeId)
+            ->orderBy('price')
+            ->orderBy('id');
+
+        return (clone $query)->where('stock', '>', 0)->value('id') ?? ($inStock ? null : $query->value('id'));
+    }
+
+    /** @return Collection<int, self> */
+    public function storefrontPurchaseProducts(): Collection
+    {
+        $products = new Collection([$this]);
+
+        if ($this->hasFixedGroupVariants() && $this->variantGroup !== null) {
+            $group = $this->variantGroup;
+            $products = $this->item->products
+                ->where('variant_group_id', $group->id)
+                ->whereIn('color_id', $group->colors->modelKeys())
+                ->whereIn('size_id', $group->sizes->modelKeys());
+        }
+
+        return $products->loadMissing('vendorOffers');
+    }
+
+    public function acceptsVariantSelection(?int $colorId, ?int $sizeId): bool
+    {
+        if (! $this->requiresVariantSelection()) {
+            return $colorId === null && $sizeId === null;
+        }
+
+        if ($colorId === null || $sizeId === null) {
+            return false;
+        }
+
+        $group = ProductVariantGroup::withLockedOptions($this->variant_group_id);
+
+        return $group !== null && $group->colors->contains($colorId) && $group->sizes->contains($sizeId);
     }
 
     public function decreaseStock(int $quantity): void
@@ -319,20 +390,13 @@ class Product extends Model
             return;
         }
 
-        $this->stock += $quantity;
-        $this->save();
+        $this->increment('stock', $quantity);
     }
 
     public static function storefrontDetails(int $productId): self
     {
-        return self::query()
+        return self::storefrontQuery()
             ->whereKey($productId)
-            ->where('status', GlobalStatusEnum::ACTIVE->value)
-            ->visibleToCustomers()
-            ->whereHas('item', fn (Builder $item) => $item
-                ->where('status', GlobalStatusEnum::ACTIVE->value)
-                ->whereHas('category', fn (Builder $category) => $category
-                    ->where('status', GlobalStatusEnum::ACTIVE->value)))
             ->with([
                 'item.category',
                 'item.brand',
@@ -347,8 +411,21 @@ class Product extends Model
                 'color',
                 'size',
                 'images',
+                'variantGroup.colors',
+                'variantGroup.sizes',
             ])
             ->firstOrFail();
+    }
+
+    private static function storefrontQuery(): Builder
+    {
+        return self::query()
+            ->where('status', GlobalStatusEnum::ACTIVE->value)
+            ->visibleToCustomers()
+            ->whereHas('item', fn (Builder $item) => $item
+                ->where('status', GlobalStatusEnum::ACTIVE->value)
+                ->whereHas('category', fn (Builder $category) => $category
+                    ->where('status', GlobalStatusEnum::ACTIVE->value)));
     }
 
     /**
@@ -360,11 +437,18 @@ class Product extends Model
     {
         return DB::transaction(function () use ($data, $newImagePaths, $replacementPaths): array {
             $attributes = $data->toModelAttributes();
+            $requiredSelection = $this->requiresVariantSelection();
 
             if ($attributes !== []) {
                 foreach ($attributes as $attribute => $value) {
                     $this->setAttribute($attribute, $value);
                 }
+
+            if ($requiredSelection !== $this->requiresVariantSelection()) {
+                throw ValidationException::withMessages([
+                    'color_id' => 'رنگ و سایز محصول باید با روش انتخاب گروه سازگار بمانند.',
+                ]);
+            }
 
                 $this->save();
             }
@@ -395,6 +479,7 @@ class Product extends Model
     {
         $product = new self();
         $product->item_id = $item->id;
+        $product->variant_group_id = $data->variantGroupId;
         $product->price = $data->price;
         $product->color_id = $data->colorId;
         $product->size_id = $data->sizeId;

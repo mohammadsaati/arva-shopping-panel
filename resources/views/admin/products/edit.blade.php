@@ -39,8 +39,15 @@
                 :clearable="false"
                 required
             />
-            <x-form.select name="color_id" label="رنگ" :options="$colors" :selected="$product->color_id" placeholder="بدون رنگ" />
-            <x-form.select name="size_id" label="سایز" :options="$sizes" :selected="$product->size_id" placeholder="بدون سایز" />
+            @if ($product->requiresVariantSelection())
+                <p class="form-hint">رنگ و سایز هنگام خرید از گروه «{{ $product->variantGroup?->name }}» انتخاب می‌شوند.</p>
+                @error('color_id')
+                    <p class="text-xs text-danger" role="alert">{{ $message }}</p>
+                @enderror
+            @else
+                <x-form.select name="color_id" label="رنگ" :options="$colors" :selected="$product->color_id" placeholder="بدون رنگ" />
+                <x-form.select name="size_id" label="سایز" :options="$sizes" :selected="$product->size_id" placeholder="بدون سایز" />
+            @endif
                 </x-admin.form-section>
                 <x-admin.form-section title="قیمت و موجودی" description="مبالغ و تعداد قابل فروش" icon="ki-filled ki-price-tag" :two-columns="true">
             <x-form.input name="price" label="قیمت (تومان)" type="number" min="0" :value="$product->price" dir="ltr" required />

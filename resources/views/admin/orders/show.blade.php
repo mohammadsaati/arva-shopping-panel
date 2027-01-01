@@ -108,7 +108,7 @@
         @forelse ($order->items as $orderItem)
             <tr class="border-b border-gray-100">
                 <td class="px-5 py-3 font-medium text-gray-900">{{ $orderItem->product->item->name }}</td>
-                <td class="px-5 py-3 text-gray-600">{{ $orderItem->product->color?->name ?? '—' }} / {{ $orderItem->product->size?->value ?? '—' }}</td>
+                <td class="px-5 py-3 text-gray-600">{{ $orderItem->selectedColor()?->name ?? '—' }} / {{ $orderItem->selectedSize()?->value ?? '—' }}</td>
                 <td class="px-5 py-3 whitespace-nowrap">{{ number_format($orderItem->unit_price) }} تومان</td>
                 <td class="px-5 py-3">{{ $orderItem->count }}</td>
                 <td class="px-5 py-3 whitespace-nowrap font-medium">{{ number_format($orderItem->total_price) }} تومان</td>

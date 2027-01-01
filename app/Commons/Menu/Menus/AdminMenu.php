@@ -104,6 +104,10 @@ class AdminMenu implements MenuDefinition
                         ->route('admin.colors.index')
                         ->routeGroup(['admin.colors.*'])
                         ->build(),
+                    MenuBuilder::make('گروه‌های رنگ و سایز')
+                        ->route('admin.product-variant-groups.index')
+                        ->routeGroup(['admin.product-variant-groups.*'])
+                        ->build(),
                     MenuBuilder::make('سایزها')
                         ->route('admin.sizes.index')
                         ->routeGroup(['admin.sizes.*'])

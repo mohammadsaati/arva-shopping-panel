@@ -12,6 +12,7 @@ return new class extends Migration
         Schema::create('products', function (Blueprint $table) {
             $table->id();
             $table->foreignId('item_id')->constrained()->cascadeOnUpdate()->restrictOnDelete();
+            $table->foreignId('variant_group_id')->nullable()->constrained('product_variant_groups')->nullOnDelete();
             $table->unsignedBigInteger('price');
             $table->foreignId('color_id')->nullable()->constrained()->cascadeOnUpdate()->nullOnDelete();
             $table->foreignId('size_id')->nullable()->constrained()->cascadeOnUpdate()->nullOnDelete();

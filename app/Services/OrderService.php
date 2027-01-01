@@ -59,21 +59,36 @@ class OrderService implements OrderServiceInterface
             }
 
             $subtotal = 0;
+            $products = [];
+            $offers = [];
+            $productQuantities = [];
+            $offerQuantities = [];
             foreach ($cartItems as $cartItem) {
-                $product = Product::findPurchasableForCart($cartItem->product_id, lock: true);
+                $product = $products[$cartItem->product_id] ??= Product::findPurchasableForCart($cartItem->product_id, lock: true);
+                $productCount = $productQuantities[$cartItem->product_id] =
+                    ($productQuantities[$cartItem->product_id] ?? 0) + $cartItem->count;
 
-                if ($product === null || $cartItem->count > $product->stock) {
+                if ($product === null || $productCount > $product->stock) {
                     throw ValidationException::withMessages([
                         'cart' => 'یکی از کالاها دیگر موجود نیست یا تعداد آن از موجودی بیشتر است.',
                     ]);
                 }
 
-                $offer = $cartItem->vendor_product_id !== null
-                    ? VendorProduct::findForCart($product->id, $cartItem->vendor_product_id, lock: true)
-                    : null;
+                if (! $product->acceptsVariantSelection($cartItem->color_id, $cartItem->size_id)) {
+                    throw ValidationException::withMessages([
+                        'cart' => 'رنگ یا سایز یکی از کالاها دیگر در دسترس نیست. آن را دوباره انتخاب کنید.',
+                    ]);
+                }
 
-                if ($cartItem->vendor_product_id !== null && ($offer === null || $cartItem->count > $offer->stock)) {
-                    throw ValidationException::withMessages(['cart' => 'فروشنده یا موجودی یکی از کالاها دیگر در دسترس نیست.']);
+                $offer = null;
+                $offerId = $cartItem->vendor_product_id;
+                if ($offerId !== null) {
+                    $offer = $offers[$offerId] ??= VendorProduct::findForCart($product->id, $offerId, lock: true);
+                    $offerCount = $offerQuantities[$offerId] = ($offerQuantities[$offerId] ?? 0) + $cartItem->count;
+
+                    if ($offer === null || $offer->product_id !== $product->id || $offerCount > $offer->stock) {
+                        throw ValidationException::withMessages(['cart' => 'فروشنده یا موجودی یکی از کالاها دیگر در دسترس نیست.']);
+                    }
                 }
 
                 $cartItem->setRelation('product', $product);
@@ -139,7 +154,17 @@ class OrderService implements OrderServiceInterface
                         ??= VendorOrder::createForOrder($order, $offer->vendor);
                 }
 
-                OrderItem::createForOrder($order, $product, $cartItem->count, $unitPrice, $lineDiscount, $offer, $vendorOrder);
+                OrderItem::createForOrder(
+                    $order,
+                    $product,
+                    $cartItem->count,
+                    $unitPrice,
+                    $lineDiscount,
+                    $offer,
+                    $vendorOrder,
+                    colorId: $cartItem->color_id,
+                    sizeId: $cartItem->size_id,
+                );
                 $product->decreaseStock($cartItem->count);
                 $offer?->decreaseStock($cartItem->count);
             }

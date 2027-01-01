@@ -14,6 +14,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $shopping_cart_id
  * @property int $product_id
  * @property int|null $vendor_product_id
+ * @property int|null $color_id
+ * @property int|null $size_id
+ * @property string $selection_key
  * @property int $count
  * @property Carbon $created_at
  * @property Carbon $updated_at
@@ -42,10 +45,22 @@ class ShoppingCartItem extends Model
         return $this->belongsTo(VendorProduct::class);
     }
 
+    public function color(): BelongsTo
+    {
+        return $this->belongsTo(Color::class);
+    }
+
+    public function size(): BelongsTo
+    {
+        return $this->belongsTo(Size::class);
+    }
+
     protected function casts(): array
     {
         return [
             'vendor_product_id' => 'integer',
+            'color_id' => 'integer',
+            'size_id' => 'integer',
             'count' => 'integer',
         ];
     }
@@ -55,20 +70,23 @@ class ShoppingCartItem extends Model
         self::query()
             ->where('shopping_cart_id', $cartId)
             ->where('product_id', $productId)
+            ->where('selection_key', '')
             ->delete();
     }
 
-    public static function forCartProduct(int $cartId, int $productId, bool $lock = false): ?self
+    public static function removeLine(int $cartId, int $cartItemId): void
     {
-        $query = self::query()
+        self::query()->where('shopping_cart_id', $cartId)->whereKey($cartItemId)->delete();
+    }
+
+    /** @return Collection<int, self> */
+    public static function forCartProduct(int $cartId, int $productId): Collection
+    {
+        return self::query()
             ->where('shopping_cart_id', $cartId)
-            ->where('product_id', $productId);
-
-        if ($lock) {
-            $query->lockForUpdate();
-        }
-
-        return $query->first();
+            ->where('product_id', $productId)
+            ->lockForUpdate()
+            ->get();
     }
 
     /** @return Collection<int, self> */
@@ -77,16 +95,26 @@ class ShoppingCartItem extends Model
         return self::query()
             ->where('shopping_cart_id', $cartId)
             ->orderBy('product_id')
+            ->orderBy('id')
             ->lockForUpdate()
             ->get();
     }
 
-    public static function createForCart(ShoppingCart $cart, Product $product, int $quantity, ?VendorProduct $offer = null): self
-    {
+    public static function createForCart(
+        ShoppingCart $cart,
+        Product $product,
+        int $quantity,
+        ?VendorProduct $offer = null,
+        ?int $colorId = null,
+        ?int $sizeId = null,
+    ): self {
         $item = new self();
         $item->shopping_cart_id = $cart->id;
         $item->product_id = $product->id;
         $item->vendor_product_id = $offer?->id;
+        $item->color_id = $colorId;
+        $item->size_id = $sizeId;
+        $item->selection_key = $colorId === null ? '' : "{$colorId}:{$sizeId}";
         $item->count = $quantity;
         $item->save();
 
@@ -109,6 +137,16 @@ class ShoppingCartItem extends Model
     public function unitPrice(): int
     {
         return $this->vendorProduct?->effectivePrice($this->product) ?? $this->product->price;
+    }
+
+    public function selectedColor(): ?Color
+    {
+        return $this->color ?? $this->product->color;
+    }
+
+    public function selectedSize(): ?Size
+    {
+        return $this->size ?? $this->product->size;
     }
 
     public function availableStock(): int

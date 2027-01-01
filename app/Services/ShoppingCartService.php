@@ -34,12 +34,34 @@ class ShoppingCartService implements ShoppingCartServiceInterface
 
         ShoppingCart::runInTransaction(function () use ($shoppingKey, $data): void {
             $cart = ShoppingCart::lockOrCreateForShoppingKey($shoppingKey);
-            $cartItem = ShoppingCartItem::forCartProduct($cart->id, $data->productId, lock: true);
-            $product = Product::findPurchasableForCart($data->productId, lock: true);
+            $productId = $data->productId;
+            $colorId = $data->colorId;
+            $sizeId = $data->sizeId;
+
+            if ($colorId !== null && $sizeId !== null) {
+                $reference = Product::cartSelectionReference($productId);
+                if ($reference?->hasFixedGroupVariants()) {
+                    $productId = $reference->fixedVariantId($colorId, $sizeId, inStock: true)
+                        ?? throw ValidationException::withMessages([
+                            'variant' => 'ترکیب انتخاب‌شده موجود نیست. رنگ یا سایز دیگری انتخاب کنید.',
+                        ]);
+                    $colorId = null;
+                    $sizeId = null;
+                }
+            }
+
+            $productItems = ShoppingCartItem::forCartProduct($cart->id, $productId);
+            $product = Product::findPurchasableForCart($productId, lock: true);
 
             if ($product === null) {
                 throw ValidationException::withMessages([
                     'cart' => 'این محصول در حال حاضر برای خرید در دسترس نیست.',
+                ]);
+            }
+
+            if (! $product->acceptsVariantSelection($colorId, $sizeId)) {
+                throw ValidationException::withMessages([
+                    'variant' => 'رنگ و سایز را از گزینه‌های معتبر این محصول انتخاب کنید.',
                 ]);
             }
 
@@ -49,16 +71,24 @@ class ShoppingCartService implements ShoppingCartServiceInterface
                 throw ValidationException::withMessages(['vendor_product_id' => 'فروشنده انتخاب‌شده در دسترس نیست.']);
             }
 
+            $cartItem = $productItems->first(
+                fn (ShoppingCartItem $item): bool => $item->color_id === $colorId && $item->size_id === $sizeId,
+            );
             $quantity = ($cartItem?->count ?? 0) + $data->quantity;
+            $productQuantity = $productItems->sum('count') + $data->quantity;
+            $offerQuantity = $offer === null ? 0 : $productItems
+                ->where('vendor_product_id', $offer->id)
+                ->reject(fn (ShoppingCartItem $item): bool => $item->id === $cartItem?->id)
+                ->sum('count') + $quantity;
 
-            if ($quantity > min($product->stock, $offer?->stock ?? $product->stock)) {
+            if ($productQuantity > $product->stock || ($offer !== null && $offerQuantity > $offer->stock)) {
                 throw ValidationException::withMessages([
                     'cart' => 'تعداد درخواستی بیشتر از موجودی این محصول است.',
                 ]);
             }
 
             if ($cartItem === null) {
-                ShoppingCartItem::createForCart($cart, $product, $quantity, $offer);
+                ShoppingCartItem::createForCart($cart, $product, $quantity, $offer, $colorId, $sizeId);
             } else {
                 $cartItem->selectOffer($offer, $quantity);
             }
@@ -70,41 +100,51 @@ class ShoppingCartService implements ShoppingCartServiceInterface
 
     public function update(string $shoppingKey, ShoppingCartUpdateData $data): void
     {
-        $quantities = $data->quantities;
-        ksort($quantities, SORT_NUMERIC);
-
-        ShoppingCart::runInTransaction(function () use ($shoppingKey, $quantities): void {
+        ShoppingCart::runInTransaction(function () use ($shoppingKey, $data): void {
             $cart = ShoppingCart::lockForShoppingKey($shoppingKey);
 
             if ($cart === null) {
                 return;
             }
 
-            foreach ($quantities as $productId => $quantity) {
-                $productId = (int) $productId;
-                $cartItem = ShoppingCartItem::forCartProduct($cart->id, $productId, lock: true);
+            $cartItems = ShoppingCartItem::lockForCart($cart->id);
+            $quantities = [];
+            foreach ($cartItems as $cartItem) {
+                $quantity = $data->lineQuantities[$cartItem->id]
+                    ?? ($cartItem->selection_key === '' ? ($data->quantities[$cartItem->product_id] ?? null) : null);
+                if ($quantity !== null) {
+                    $quantities[$cartItem->id] = $quantity;
+                }
+            }
 
-                if ($cartItem === null) {
+            foreach ($cartItems->groupBy('product_id') as $productId => $productItems) {
+                if (! $productItems->contains(fn (ShoppingCartItem $item): bool => isset($quantities[$item->id]))) {
                     continue;
                 }
 
-                $product = Product::findPurchasableForCart($productId, lock: true);
+                $quantityFor = fn (ShoppingCartItem $item): int => $quantities[$item->id] ?? $item->count;
+                $product = Product::findPurchasableForCart((int) $productId, lock: true);
 
-                if ($product === null || $quantity > $product->stock) {
+                if ($product === null || $productItems->sum($quantityFor) > $product->stock) {
                     throw ValidationException::withMessages([
                         'cart' => 'یکی از کالاها دیگر موجود نیست یا تعداد آن از موجودی بیشتر است.',
                     ]);
                 }
 
-                if ($cartItem->vendor_product_id !== null) {
-                    $offer = VendorProduct::findForCart($productId, $cartItem->vendor_product_id, lock: true);
+                $sellerItems = $productItems->whereNotNull('vendor_product_id')->groupBy('vendor_product_id')->sortKeys();
+                foreach ($sellerItems as $offerId => $offerItems) {
+                    $offer = VendorProduct::findForCart($product->id, (int) $offerId, lock: true);
 
-                    if ($offer === null || $quantity > $offer->stock) {
+                    if ($offer === null || $offerItems->sum($quantityFor) > $offer->stock) {
                         throw ValidationException::withMessages(['cart' => 'موجودی فروشنده برای یکی از کالاها کافی نیست.']);
                     }
                 }
+            }
 
-                $cartItem->updateQuantity($quantity);
+            foreach ($cartItems as $cartItem) {
+                if (isset($quantities[$cartItem->id])) {
+                    $cartItem->updateQuantity($quantities[$cartItem->id]);
+                }
             }
         });
     }
@@ -116,6 +156,17 @@ class ShoppingCartService implements ShoppingCartServiceInterface
 
             if ($cart !== null) {
                 ShoppingCartItem::removeFromCart($cart->id, $productId);
+            }
+        });
+    }
+
+    public function removeLine(string $shoppingKey, int $cartItemId): void
+    {
+        ShoppingCart::runInTransaction(function () use ($shoppingKey, $cartItemId): void {
+            $cart = ShoppingCart::lockForShoppingKey($shoppingKey);
+
+            if ($cart !== null) {
+                ShoppingCartItem::removeLine($cart->id, $cartItemId);
             }
         });
     }

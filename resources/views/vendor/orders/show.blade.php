@@ -27,7 +27,16 @@
             <x-datatable-heading>کمیسیون</x-datatable-heading>
         </x-slot:head>
         @foreach ($vendorOrder->items as $item)
-            <tr class="border-b"><td class="px-5 py-3">{{ $item->product->item->name }}</td>
+            <tr class="border-b">
+                <td class="px-5 py-3">
+                    {{ $item->product->item->name }}
+                    @if ($color = $item->selectedColor())
+                        <span class="block text-xs text-gray-500">رنگ {{ $color->name }}</span>
+                    @endif
+                    @if ($size = $item->selectedSize())
+                        <span class="block text-xs text-gray-500">سایز {{ $size->value }}</span>
+                    @endif
+                </td>
                 <td class="px-5 py-3">{{ $item->count }}</td>
                 <td class="px-5 py-3">{{ number_format($item->unit_price) }} تومان</td>
                 <td class="px-5 py-3">{{ number_format($item->total_price) }} تومان</td>

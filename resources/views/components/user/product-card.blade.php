@@ -45,7 +45,11 @@
         <div class="store-product-card__price-row">
             <strong>{{ number_format($preferredOffer?->effectivePrice($product) ?? $product->price) }} <span>تومان</span></strong>
         </div>
-        @if ($product->stock > 0)
+        @if ($product->hasVariantGroup())
+            <div class="store-product-card__add-form">
+                <x-button :href="route('shop.products.show', ['productId' => $product->id]) . '#purchase'">انتخاب رنگ و سایز</x-button>
+            </div>
+        @elseif ($product->stock > 0)
             <x-card.form
                 class="store-product-card__add-form"
                 :action="route('cart.items.store', ['productId' => $product->id])"

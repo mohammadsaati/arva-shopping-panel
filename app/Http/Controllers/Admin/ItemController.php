@@ -46,6 +46,7 @@ class ItemController extends Controller
 
         return view('admin.items.create', [
             ...$this->items->formOptions(),
+            'variantGroups' => $this->items->variantGroupOptions(),
             'specificationGroups' => ctype_digit((string) $categoryId)
                 ? $this->items->specificationGroups((int) $categoryId)
                 : collect(),
@@ -88,6 +89,9 @@ class ItemController extends Controller
                         ),
                         $request->validated('city_rates') ?? [],
                     ),
+                    variantGroupId: $request->filled('product.variant_group_id')
+                        ? $request->integer('product.variant_group_id')
+                        : null,
                 )
                 : null,
             specifications: $request->specificationAnswers(),
@@ -95,9 +99,11 @@ class ItemController extends Controller
 
         return redirect()
             ->route('admin.items.show', $item->id)
-            ->with('success', $request->filled('product.price')
-                ? 'آیتم و محصول اولیه با موفقیت ایجاد شدند.'
-                : 'آیتم جدید با موفقیت ایجاد شد.');
+            ->with('success', match (true) {
+                $request->filled('product.variant_group_id') => 'آیتم و محصول با موجودی مشترک ایجاد شدند.',
+                $request->filled('product.price') => 'آیتم و محصول اولیه با موفقیت ایجاد شدند.',
+                default => 'آیتم جدید با موفقیت ایجاد شد.',
+            });
     }
 
     public function show(string $itemId): View

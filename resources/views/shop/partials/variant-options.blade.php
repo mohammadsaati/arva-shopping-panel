@@ -1,0 +1,25 @@
+<x-form.radio
+    name="color_id"
+    label="رنگ"
+    :options="$colorOptions"
+    :swatches="$colorSwatches"
+    :selected="$selection?->colorId"
+    :form-id="$formId"
+    :disabled="$disabled"
+    :required="! $disabled"
+    class="store-detail__variant-options store-detail__variant-options--colors"
+    options-class="store-detail__variant-grid"
+    :hint="count($colorOptions) > 16 ? 'برای دیدن همهٔ رنگ‌ها فهرست را پیمایش کنید.' : null"
+/>
+<x-form.radio
+    name="size_id"
+    label="سایز"
+    :options="$sizeOptions"
+    :selected="$selection?->sizeId"
+    :form-id="$formId"
+    :disabled="$disabled"
+    :required="! $disabled"
+    class="store-detail__variant-options"
+    options-class="store-detail__variant-grid"
+    :hint="count($sizeOptions) > 16 ? 'برای دیدن همهٔ سایزها فهرست را پیمایش کنید.' : null"
+/>

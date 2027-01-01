@@ -20,6 +20,8 @@ interface ShoppingCartServiceInterface
 
     public function remove(string $shoppingKey, int $productId): void;
 
+    public function removeLine(string $shoppingKey, int $cartItemId): void;
+
     public function shippingForCart(ShoppingCart $cart, int $cityId): int;
 
     /**

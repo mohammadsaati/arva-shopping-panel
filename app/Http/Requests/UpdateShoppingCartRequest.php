@@ -16,6 +16,8 @@ class UpdateShoppingCartRequest extends FormRequest
         return [
             'items' => ['sometimes', 'array'],
             'items.*' => ['required', 'integer', 'min:1', 'max:999999'],
+            'lines' => ['sometimes', 'array'],
+            'lines.*' => ['required', 'integer', 'min:1', 'max:999999'],
         ];
     }
 
@@ -26,5 +28,11 @@ class UpdateShoppingCartRequest extends FormRequest
             static fn (mixed $quantity): int => (int) $quantity,
             $this->validated('items', []),
         );
+    }
+
+    /** @return array<int|string, int> */
+    public function lineQuantities(): array
+    {
+        return array_map('intval', $this->validated('lines', []));
     }
 }

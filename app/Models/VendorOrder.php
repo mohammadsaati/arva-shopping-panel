@@ -94,7 +94,7 @@ class VendorOrder extends Model
     public static function detailsForVendor(int $vendorId, int $vendorOrderId): self
     {
         return self::query()->where('vendor_id', $vendorId)
-            ->with(['order.user', 'items.product.item', 'items.product.color', 'items.product.size'])
+            ->with(['order.user', 'items.product.item', 'items.product.color', 'items.product.size', 'items.color', 'items.size'])
             ->findOrFail($vendorOrderId);
     }
 

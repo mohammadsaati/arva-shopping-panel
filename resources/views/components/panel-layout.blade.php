@@ -10,7 +10,7 @@
                     <h1 class="font-medium text-lg text-gray-900">
                         {{ $title }}
                     </h1>
-                    @if($subTitle)
+                    @if (! empty($subTitle))
                         <p class="text-sm font-normal">{{ $subTitle }}</p>
                     @endif
                 </div>

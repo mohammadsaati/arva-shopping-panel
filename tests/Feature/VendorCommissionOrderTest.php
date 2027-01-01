@@ -110,7 +110,8 @@ class VendorCommissionOrderTest extends TestCase
         ));
 
         $carts = app(ShoppingCartServiceInterface::class);
-        $this->get(route('shop.products.show', $product->id))->assertOk();
+        $this->get(route('shop.products.show', $product->id))->assertOk()
+            ->assertDontSee('name="vendor_product_id"', false);
         $cart = $carts->add('selected-offer', new ShoppingCartItemAddData($product->id, 2, $offerOne->id));
         $this->assertSame($offerOne->id, $cart->items->first()->vendor_product_id);
         $this->assertSame(20000, $cart->subtotal());

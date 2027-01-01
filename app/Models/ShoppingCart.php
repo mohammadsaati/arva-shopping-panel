@@ -32,7 +32,7 @@ class ShoppingCart extends Model
     {
         return self::query()
             ->where('shopping_key', $shoppingKey)
-            ->with(['items.product.item', 'items.product.color', 'items.product.size', 'items.vendorProduct.vendor'])
+            ->with(['items.product.item', 'items.product.color', 'items.product.size', 'items.color', 'items.size', 'items.vendorProduct.vendor'])
             ->first();
     }
 

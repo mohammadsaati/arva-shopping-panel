@@ -12,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $id
  * @property int $order_id
  * @property int $product_id
+ * @property int|null $color_id
+ * @property int|null $size_id
  * @property int|null $vendor_order_id
  * @property int|null $vendor_product_id
  * @property int $count
@@ -53,11 +55,23 @@ class OrderItem extends Model
         return $this->belongsTo(VendorProduct::class);
     }
 
+    public function color(): BelongsTo
+    {
+        return $this->belongsTo(Color::class);
+    }
+
+    public function size(): BelongsTo
+    {
+        return $this->belongsTo(Size::class);
+    }
+
     protected function casts(): array
     {
         return [
             'vendor_order_id' => 'integer',
             'vendor_product_id' => 'integer',
+            'color_id' => 'integer',
+            'size_id' => 'integer',
             'count' => 'integer',
             'unit_price' => 'integer',
             'off_price' => 'integer',
@@ -68,6 +82,16 @@ class OrderItem extends Model
         ];
     }
 
+    public function selectedColor(): ?Color
+    {
+        return $this->color ?? $this->product->color;
+    }
+
+    public function selectedSize(): ?Size
+    {
+        return $this->size ?? $this->product->size;
+    }
+
     public static function createForOrder(
         Order $order,
         Product $product,
@@ -76,6 +100,8 @@ class OrderItem extends Model
         int $discountAmount = 0,
         ?VendorProduct $offer = null,
         ?VendorOrder $vendorOrder = null,
+        ?int $colorId = null,
+        ?int $sizeId = null,
     ): self
     {
         $totalPrice = $unitPrice * $count;
@@ -85,6 +111,8 @@ class OrderItem extends Model
         $item = new self();
         $item->order_id = $order->id;
         $item->product_id = $product->id;
+        $item->color_id = $colorId;
+        $item->size_id = $sizeId;
         $item->count = $count;
         $item->vendor_order_id = $vendorOrder?->id;
         $item->vendor_product_id = $offer?->id;

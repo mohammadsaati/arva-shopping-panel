@@ -181,6 +181,8 @@ class Order extends Model
                 'items.product.item',
                 'items.product.color',
                 'items.product.size',
+                'items.color',
+                'items.size',
                 'items.vendorOrder',
                 'vendorOrders.vendor',
             ])
@@ -289,6 +291,8 @@ class Order extends Model
                 'items.product.item',
                 'items.product.color',
                 'items.product.size',
+                'items.color',
+                'items.size',
             ])
             ->firstOrFail();
     }

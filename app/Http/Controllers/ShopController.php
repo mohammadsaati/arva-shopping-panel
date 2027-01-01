@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\DTO\Storefront\ItemSuggestData;
+use App\DTO\Storefront\ProductVariantSelectionData;
+use App\Http\Requests\ShowStorefrontProductRequest;
 use App\Http\Requests\SuggestItemsRequest;
 use App\Models\Item;
 use App\Services\Contracts\StorefrontServiceInterface;
@@ -42,13 +44,20 @@ class ShopController extends Controller
         ]);
     }
 
-    public function show(int $productId): View
+    public function show(ShowStorefrontProductRequest $request, int $productId): View
     {
-        $product = $this->storefrontService->productDetails($productId);
+        $selection = $request->filled('color_id') && $request->filled('size_id')
+            ? new ProductVariantSelectionData(
+                colorId: $request->integer('color_id'),
+                sizeId: $request->integer('size_id'),
+            )
+            : null;
+        $product = $this->storefrontService->productDetails($productId, $selection);
 
         return view('shop.show', [
             'product' => $product,
-            'vendorOffers' => $this->storefrontService->productOffers($productId),
+            'variantSelection' => $selection,
+            'purchaseOptions' => $this->storefrontService->productPurchaseOptions($product),
             'relatedProducts' => $this->storefrontService->relatedProducts(
                 categoryId: $product->item->category_id,
                 excludedItemId: $product->item_id,

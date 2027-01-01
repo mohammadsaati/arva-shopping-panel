@@ -22,7 +22,9 @@
     @if($enctype) enctype="{{ $enctype }}" @endif
     {{ $attributes->except('class') }}
 >
-    @csrf
+    @if($realMethod !== 'GET')
+        @csrf
+    @endif
     @if(! in_array($httpMethod, ['GET', 'POST']))
         @method($httpMethod)
     @endif

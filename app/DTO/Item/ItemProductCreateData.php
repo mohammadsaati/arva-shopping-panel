@@ -16,6 +16,7 @@ final readonly class ItemProductCreateData
         public int $shippingPrice,
         public GlobalStatusEnum $status,
         public array $cityRates = [],
+        public ?int $variantGroupId = null,
     ) {
     }
 }

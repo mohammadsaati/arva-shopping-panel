@@ -27,6 +27,9 @@ interface ItemServiceInterface
     /** @return array{brands: array<int, string>, colors: array<int, string>, sizes: array<int, string>, cities: array<string, array<int, string>>} */
     public function formOptions(?Item $currentItem = null): array;
 
+    /** @return array<int, string> */
+    public function variantGroupOptions(): array;
+
     /** @return Collection<int, SpecificationGroup> */
     public function specificationGroups(int $categoryId): Collection;
 }

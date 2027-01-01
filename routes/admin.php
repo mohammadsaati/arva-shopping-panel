@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\ColorController;
 use App\Http\Controllers\Admin\ItemController;
 use App\Http\Controllers\Admin\SpecificationController;
 use App\Http\Controllers\Admin\ProductController;
+use App\Http\Controllers\Admin\ProductVariantGroupController;
 use App\Http\Controllers\Admin\SizeController;
 use App\Http\Controllers\Admin\SectionController;
 use App\Http\Controllers\Admin\SliderController;
@@ -252,6 +253,17 @@ Route::middleware('web')->group(function (): void {
             Route::post('/', 'store')->name('store');
             Route::get('/{productId}/edit', 'edit')->whereNumber('productId')->name('edit');
             Route::put('/{productId}', 'update')->whereNumber('productId')->name('update');
+        });
+
+    Route::controller(ProductVariantGroupController::class)
+        ->prefix('product-variant-groups')
+        ->name('product-variant-groups.')
+        ->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+            Route::get('/{groupId}/edit', 'edit')->whereNumber('groupId')->name('edit');
+            Route::put('/{groupId}', 'update')->whereNumber('groupId')->name('update');
         });
 
     Route::controller(ColorController::class)

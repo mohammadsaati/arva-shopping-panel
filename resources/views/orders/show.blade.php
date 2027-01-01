@@ -53,7 +53,15 @@
                 <tbody>
                     @foreach ($order->items as $orderItem)
                         <tr>
-                            <td>{{ $orderItem->product->item->name }}</td>
+                            <td>
+                                {{ $orderItem->product->item->name }}
+                                @if ($color = $orderItem->selectedColor())
+                                    <small class="block">رنگ {{ $color->name }}</small>
+                                @endif
+                                @if ($size = $orderItem->selectedSize())
+                                    <small class="block">سایز {{ $size->value }}</small>
+                                @endif
+                            </td>
                             <td>{{ number_format($orderItem->unit_price) }} تومان</td>
                             <td>{{ $orderItem->count }}</td>
                             <td>{{ number_format($orderItem->total_price) }} تومان</td>

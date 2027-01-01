@@ -8,6 +8,8 @@ final readonly class ShoppingCartItemAddData
         public int $productId,
         public int $quantity = 1,
         public ?int $vendorProductId = null,
+        public ?int $colorId = null,
+        public ?int $sizeId = null,
     ) {
     }
 }

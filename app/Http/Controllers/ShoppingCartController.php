@@ -93,6 +93,8 @@ class ShoppingCartController extends Controller
                 productId: $productId,
                 quantity: $request->quantity(),
                 vendorProductId: $request->filled('vendor_product_id') ? $request->integer('vendor_product_id') : null,
+                colorId: $request->filled('color_id') ? $request->integer('color_id') : null,
+                sizeId: $request->filled('size_id') ? $request->integer('size_id') : null,
             ),
         );
 
@@ -103,7 +105,7 @@ class ShoppingCartController extends Controller
     {
         $this->shoppingCart->update(
             ShoppingCartSession::key($request),
-            new ShoppingCartUpdateData(quantities: $request->quantities()),
+            new ShoppingCartUpdateData(quantities: $request->quantities(), lineQuantities: $request->lineQuantities()),
         );
 
         return redirect()->route('cart.index')->with('success', 'سبد خرید به‌روزرسانی شد.');
@@ -111,10 +113,14 @@ class ShoppingCartController extends Controller
 
     public function remove(RemoveShoppingCartItemRequest $request): RedirectResponse
     {
-        $this->shoppingCart->remove(
-            ShoppingCartSession::key($request),
-            $request->productId(),
-        );
+        $shoppingKey = ShoppingCartSession::key($request);
+        $cartItemId = $request->cartItemId();
+
+        if ($cartItemId === null) {
+            $this->shoppingCart->remove($shoppingKey, $request->productId());
+        } else {
+            $this->shoppingCart->removeLine($shoppingKey, $cartItemId);
+        }
 
         return redirect()->route('cart.index')->with('success', 'محصول از سبد خرید حذف شد.');
     }
